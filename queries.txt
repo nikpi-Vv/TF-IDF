@@ -1,0 +1,10 @@
+WORD dropout
+WORD_IN_DOC neural doc2.txt
+DOC doc3.txt
+QUERY machine learning
+QUERY neural network training
+WORD reinforcement
+WORD_IN_DOC gradient doc1.txt
+DOC doc5.txt
+WORD nonexistent
+WORD_IN_DOC python doc99.txt
