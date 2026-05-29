@@ -55,12 +55,10 @@ static void queryDoc(const std::string& docName, const Index& index, std::ostrea
         return;
     }
 
-    // Уникальные слова
-    std::vector<std::string> uniqueWords;
-    uniqueWords.reserve(doc->freq.size());
-    for (const auto& [w, _] : doc->freq) {
-        uniqueWords.push_back(w);
-    }
+    // Уникальные слова — извлекаем ключи из freq с помощью std::transform
+    std::vector<std::string> uniqueWords(doc->freq.size());
+    std::transform(doc->freq.begin(), doc->freq.end(), uniqueWords.begin(),
+                   [](const auto& pair) { return pair.first; });
 
     // Сортируем по TF-IDF убыванию
     std::sort(uniqueWords.begin(), uniqueWords.end(),
@@ -83,19 +81,22 @@ static void queryDoc(const std::string& docName, const Index& index, std::ostrea
 
 static void querySearch(const std::vector<std::string>& queryWords,
                         const Index& index, std::ostream& out) {
-    // Для каждого документа суммируем TF-IDF по словам запроса
-    std::vector<std::pair<std::string, double>> scores;
-    scores.reserve(index.docs.size());
+    // Вычисляем суммарный TF-IDF score для каждого документа через std::transform
+    std::vector<std::pair<std::string, double>> scores(index.docs.size());
+    std::transform(index.docs.begin(), index.docs.end(), scores.begin(),
+                   [&](const Document& doc) {
+                       double score = 0.0;
+                       for (const auto& w : queryWords) {
+                           score += index.tfidf(w, doc);
+                       }
+                       return std::make_pair(doc.name, score);
+                   });
 
-    for (const auto& doc : index.docs) {
-        double score = 0.0;
-        for (const auto& w : queryWords) {
-            score += index.tfidf(w, doc);
-        }
-        if (score > 0.0) {
-            scores.emplace_back(doc.name, score);
-        }
-    }
+    // Убираем документы с нулевым score
+    scores.erase(
+        std::remove_if(scores.begin(), scores.end(),
+                       [](const auto& p) { return p.second == 0.0; }),
+        scores.end());
 
     std::sort(scores.begin(), scores.end(),
               [](const auto& a, const auto& b) { return a.second > b.second; });
