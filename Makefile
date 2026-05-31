@@ -13,4 +13,5 @@ $(TARGET): $(SRCS)
 	$(CXX) $(CXXFLAGS) -o $@ $^
 
 clean:
-	rm -f $(TARGET)
+	if exist $(TARGET).exe del $(TARGET).exe
+	if exist $(TARGET) del $(TARGET)
